@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build a PC in one afternoon</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#E8EDEA; --panel:#F6F8F7; --ink:#14272A; --mute:#4A5F5C; --line:#B7C4C0;
+  --board:#0F3B33; --trace:#5FA392; --amber:#E8A800; --amber-ink:#3A2A00; --warn:#FDF1D3; --warn-ink:#4A3300;
+  box-sizing:border-box; color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0E1A19; --panel:#15262A; --ink:#E3EDEA; --mute:#9DB3AE; --line:#2B4442; --board:#0A2A25; --trace:#6FB8A5; --amber:#F2B705; --amber-ink:#2A1E00; --warn:#3A2F10; --warn-ink:#F6E3A8; color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0E1A19; --panel:#15262A; --ink:#E3EDEA; --mute:#9DB3AE; --line:#2B4442; --board:#0A2A25; --trace:#6FB8A5; --amber:#F2B705; --amber-ink:#2A1E00; --warn:#3A2F10; --warn-ink:#F6E3A8; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:"Rockwell","Roboto Slab","Georgia",serif;line-height:1.15;margin:0}
+h1{font-size:clamp(2.2rem,6vw,3.8rem);letter-spacing:-.02em;max-width:14ch}
+h2{font-size:clamp(1.5rem,3.5vw,2rem);margin-bottom:.4em}
+p{max-width:62ch;margin:.6em 0}
+header{padding:48px 0 16px}
+.lede{font-size:1.15rem;color:var(--mute)}
+.tabs{display:flex;gap:6px;margin-top:22px;max-width:620px;flex-wrap:wrap}
+.tabs a{flex:1;min-width:150px;padding:10px 12px;border:2px solid var(--line);border-radius:6px;font-size:.95rem;color:var(--mute);text-decoration:none;font-weight:600;text-align:center}
+.tabs a:hover{border-color:var(--ink);color:var(--ink)}
+.tabs a[aria-current="page"]{background:var(--amber);border-color:var(--amber);color:var(--amber-ink)}
+section.block{padding:28px 0}
+.panel{display:none}
+.panel.on{display:block}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+/* Part 1 */
+.board-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.board-grid{grid-template-columns:1fr}}
+.board{background:var(--board);border-radius:10px;padding:10px}
+.board svg{display:block;width:100%;height:auto}
+.board .part{fill:#1B5A4D;stroke:var(--trace);stroke-width:2;cursor:pointer;transition:fill .15s}
+.board .part:hover,.board .part:focus-visible,.board .part.sel{fill:var(--amber);stroke:var(--amber);outline:none}
+.board .trace{stroke:var(--trace);stroke-width:2;fill:none;opacity:.55}
+.board text{fill:#CFE6DF;font:600 11px "Segoe UI",sans-serif;pointer-events:none}
+.info{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:18px 20px;min-height:230px}
+.info h3{font-size:1.3rem;margin-bottom:.3em}
+.info .watch{margin-top:12px;padding-left:12px;border-left:4px solid var(--amber)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button,.trouble button{font:inherit;font-size:.92rem;padding:7px 13px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.chips button[aria-pressed="true"],.trouble button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+@media(max-width:640px){.parts{grid-template-columns:1fr}}
+.parts article{padding:16px 18px;border-bottom:2px solid var(--line)}
+.parts article:nth-child(odd){border-right:2px solid var(--line)}
+@media(max-width:640px){.parts article:nth-child(odd){border-right:0}}
+.parts h3{font-size:1.15rem}
+.parts p{margin:.3em 0;font-size:.97rem}
+.parts .chk{color:var(--mute)}
+.parts .chk b{color:var(--ink)}
+.pic{height:90px;background:var(--board);border-radius:6px;margin-bottom:12px;padding:8px;display:grid;place-items:center}
+.pic svg{height:100%;width:auto;max-width:100%}
+.ic{fill:none;stroke:#8FD0BD;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ic .a{fill:#F2B705;stroke:#F2B705}
+
+/* checklists + steps */
+.check{list-style:none;padding:0;margin:14px 0;max-width:680px}
+.check li{margin:8px 0}
+.check label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--panel);border:2px solid var(--line);border-radius:8px;cursor:pointer}
+.check input{margin-top:5px;width:18px;height:18px;accent-color:var(--board);flex:none}
+.check input:checked+span b{color:var(--mute);text-decoration:line-through}
+.check span small{display:block;color:var(--mute);font-size:.95rem;margin-top:3px;line-height:1.5}
+.status{font-weight:600;margin-top:10px}
+.status.done{color:var(--board)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .status.done{color:var(--amber)}}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}
+.tools div{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:12px 14px;font-size:.97rem}
+.tools b{display:block}
+.note{background:var(--warn);color:var(--warn-ink);border-left:5px solid var(--amber);border-radius:6px;padding:12px 16px;max-width:680px;margin:16px 0}
+table{border-collapse:collapse;width:100%;max-width:760px;background:var(--panel);border:2px solid var(--line)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.97rem}
+th{background:var(--board);color:#fff}
+.scroll{overflow-x:auto}
+
+/* troubleshooter */
+.trouble{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.answer{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:16px 20px;max-width:680px}
+.answer h3{font-size:1.2rem;margin-bottom:8px}
+.answer ol{margin:0;padding-left:22px}
+.answer li{margin:6px 0}
+.finish{background:var(--board);color:#fff;border-radius:10px;padding:22px 24px;margin-top:28px;max-width:680px}
+.finish h3{font-size:1.4rem;margin-bottom:6px}
+
+/* bottom nav */
+.pager{padding:28px 0 56px;border-top:2px solid var(--line);margin-top:28px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:12px 20px;border-radius:6px;font-weight:600;text-decoration:none;border:2px solid var(--board);color:var(--ink)}
+.btn.main{background:var(--board);color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{border-color:var(--trace)}:root:not([data-theme="light"]) .btn.main{background:var(--amber);border-color:var(--amber);color:var(--amber-ink)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Build a PC in one afternoon</h1>
+  <p class="lede">You don’t need to be technical. You need the right parts, a screwdriver, and about three hours. Work through the three parts in order.</p>
+  <nav class="tabs" aria-label="Guide parts">
+    <a href="#part1" id="t1">1 Know your parts</a>
+    <a href="#part2" id="t2">2 Assemble</a>
+    <a href="#part3" id="t3">3 Boot up</a>
+  </nav>
+</header>
+
+<!-- ============ PART 1 ============ -->
+<main class="panel on" id="part1">
+<section class="block" aria-labelledby="map">
+  <h2 id="map">Meet the motherboard</h2>
+  <p>Everything plugs into the motherboard. Select a part on the board, or use the buttons, to see what it does.</p>
+  <div class="board-grid">
+    <div class="board">
+      <svg viewBox="0 0 400 330" role="group" aria-label="Simplified motherboard diagram">
+        <rect x="4" y="4" width="392" height="322" rx="8" fill="none" stroke="#2F7A69" stroke-width="2"/>
+        <path class="trace" d="M120 110 H60 V250 H20 M180 90 V30 H300 M240 150 H330 V220"/>
+        <rect class="part" data-k="cpu" tabindex="0" role="button" aria-label="CPU socket" x="70" y="60" width="90" height="90" rx="6"/>
+        <text x="115" y="110" text-anchor="middle">CPU</text>
+        <rect class="part" data-k="ram" tabindex="0" role="button" aria-label="Memory slot 1" x="250" y="30" width="14" height="130" rx="3"/>
+        <rect class="part" data-k="ram" tabindex="0" role="button" aria-label="Memory slot 2" x="274" y="30" width="14" height="130" rx="3"/>
+        <rect class="part" data-k="ram" tabindex="0" role="button" aria-label="Memory slot 3" x="298" y="30" width="14" height="130" rx="3"/>
+        <rect class="part" data-k="ram" tabindex="0" role="button" aria-label="Memory slot 4" x="322" y="30" width="14" height="130" rx="3"/>
+        <text x="293" y="178" text-anchor="middle">RAM</text>
+        <rect class="part" data-k="m2" tabindex="0" role="button" aria-label="M.2 storage slot" x="70" y="180" width="110" height="18" rx="3"/>
+        <text x="125" y="214" text-anchor="middle">M.2 SSD</text>
+        <rect class="part" data-k="gpu" tabindex="0" role="button" aria-label="Graphics card slot" x="40" y="250" width="240" height="22" rx="3"/>
+        <text x="160" y="290" text-anchor="middle">PCIe slot (graphics card)</text>
+        <rect class="part" data-k="power" tabindex="0" role="button" aria-label="24-pin power connector" x="356" y="180" width="26" height="100" rx="3"/>
+        <text x="340" y="300" text-anchor="middle">Power</text>
+      </svg>
+    </div>
+    <div class="info" aria-live="polite">
+      <h3 id="i-title">CPU socket</h3>
+      <p id="i-body"></p>
+      <p class="watch" id="i-watch"></p>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" aria-labelledby="parts">
+  <h2 id="parts">The eight parts you’ll buy</h2>
+  <div class="parts">
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="22" y="8" width="36" height="40" rx="4"/><rect class="a" x="31" y="17" width="18" height="22" rx="2"/><path d="M28 8V3M36 8V3M44 8V3M52 8V3M28 48v5M36 48v5M44 48v5M52 48v5M22 18h-5M22 28h-5M22 38h-5M58 18h5M58 28h5M58 38h5"/></g></svg></div>
+      <h3>CPU</h3><p>The processor. It runs programs and sets the tone for overall speed.</p><p class="chk"><b>Check:</b> its socket matches your motherboard.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="14" y="4" width="52" height="48" rx="3"/><rect class="a" x="22" y="12" width="14" height="14"/><path d="M46 10v22M51 10v22M56 10v22M20 38h30M20 45h40"/></g></svg></div>
+      <h3>Motherboard</h3><p>The circuit board that connects every other part.</p><p class="chk"><b>Check:</b> its size (ATX, micro-ATX, mini-ITX) fits your case.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="6" y="16" width="68" height="22" rx="2"/><rect class="a" x="12" y="22" width="9" height="10"/><rect class="a" x="25" y="22" width="9" height="10"/><rect class="a" x="46" y="22" width="9" height="10"/><rect class="a" x="59" y="22" width="9" height="10"/><path d="M10 42h60" stroke-dasharray="3 2"/></g></svg></div>
+      <h3>Memory (RAM)</h3><p>Short-term workspace. More lets you keep more things open at once.</p><p class="chk"><b>Check:</b> the type (DDR4 or DDR5) matches the motherboard. They aren’t interchangeable.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="6" y="19" width="68" height="18" rx="2"/><rect class="a" x="14" y="23" width="12" height="10"/><rect class="a" x="30" y="23" width="12" height="10"/><rect class="a" x="46" y="23" width="12" height="10"/><circle cx="68" cy="28" r="2"/><path d="M6 41h12"/></g></svg></div>
+      <h3>Storage</h3><p>Where your files and programs live. An M.2 SSD is the small, fast stick type.</p><p class="chk"><b>Check:</b> the motherboard has a free M.2 slot.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="6" y="14" width="64" height="26" rx="3"/><circle cx="26" cy="27" r="9"/><circle cx="50" cy="27" r="9"/><circle class="a" cx="26" cy="27" r="3"/><circle class="a" cx="50" cy="27" r="3"/><path d="M6 14V7h6v7M14 40v6h28v-6"/></g></svg></div>
+      <h3>Graphics card</h3><p>Draws games, video and 3D. Some CPUs include basic graphics, so you may not need one.</p><p class="chk"><b>Check:</b> the card’s length fits inside the case.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="12" y="10" width="50" height="36" rx="3"/><circle cx="32" cy="28" r="12"/><circle class="a" cx="32" cy="28" r="3"/><path d="M32 16v8M32 32v8M20 28h8M36 28h8M62 24h6c5 0 5 12 0 12h-6"/></g></svg></div>
+      <h3>Power supply</h3><p>Turns wall power into what the parts need.</p><p class="chk"><b>Check:</b> its wattage covers the graphics card’s recommendation, and it has the right cables.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="22" y="4" width="36" height="48" rx="3"/><rect x="27" y="10" width="26" height="26" rx="2"/><circle cx="40" cy="23" r="7"/><circle class="a" cx="40" cy="23" r="2"/><path d="M27 41h26"/><circle class="a" cx="40" cy="46" r="2.5"/></g></svg></div>
+      <h3>Case</h3><p>The box that holds everything and moves air through it.</p><p class="chk"><b>Check:</b> it supports your motherboard size and has room for your cooler.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="14" y="6" width="52" height="44" rx="3"/><circle cx="40" cy="28" r="15"/><circle class="a" cx="40" cy="28" r="4"/><path d="M40 13v11M40 32v11M25 28h11M44 28h11"/></g></svg></div>
+      <h3>CPU cooler</h3><p>Keeps the processor from overheating. Some CPUs include one.</p><p class="chk"><b>Check:</b> it supports your CPU’s socket and isn’t taller than the case allows.</p>
+    </article>
+  </div>
+</section>
+
+<section class="block" aria-labelledby="pre">
+  <h2 id="pre">Before you buy: five fit checks</h2>
+  <p>Most beginner mistakes are parts that don’t fit each other. Tick each one off as you confirm it on your parts list.</p>
+  <ul class="check" data-count="c1">
+    <li><label><input type="checkbox"><span><b>CPU socket matches the motherboard</b></span></label></li>
+    <li><label><input type="checkbox"><span><b>RAM type (DDR4 or DDR5) matches the motherboard</b></span></label></li>
+    <li><label><input type="checkbox"><span><b>Motherboard size fits the case</b></span></label></li>
+    <li><label><input type="checkbox"><span><b>Graphics card and cooler fit inside the case</b></span></label></li>
+    <li><label><input type="checkbox"><span><b>Power supply has enough wattage and the right connectors</b></span></label></li>
+  </ul>
+  <p class="status" id="c1" data-total="5" data-done="All 5 confirmed. You’re ready to buy.">0 of 5 confirmed</p>
+</section>
+
+<div class="pager"><span></span><a class="btn main" href="#part2">Next: Assemble</a></div>
+</main>
+
+<!-- ============ PART 2 ============ -->
+<main class="panel" id="part2">
+<section class="block">
+  <h2>Gather your tools</h2>
+  <p>You can build a whole PC with very little. Lay everything out on a clean table with good light.</p>
+  <div class="tools">
+    <div><b>Phillips screwdriver</b>A #2 size, ideally magnetic.</div>
+    <div><b>Your manuals</b>Motherboard, case and cooler. Keep the motherboard manual open the whole time.</div>
+    <div><b>Zip ties or velcro</b>For tidying cables at the end.</div>
+    <div><b>A small container</b>So screws don’t roll away.</div>
+  </div>
+  <div class="note"><b>Static and force.</b> Touch a bare metal part of the case before handling parts, and don’t build on carpet. Nothing here should need real force. If a part won’t go in, stop and check the alignment.</div>
+</section>
+
+<section class="block">
+  <h2>Assembly, step by step</h2>
+  <p>Tick each step as you finish it. You’ll build the core parts onto the motherboard first, outside the case, because it’s much easier to reach everything.</p>
+  <ol class="check" data-count="c2" style="list-style:none;padding:0">
+    <li><label><input type="checkbox"><span><b>1. Unbox the motherboard and set it on its box</b><small>Rest it on the cardboard box or its anti-static bag, not directly on the table. Don’t build on top of the box’s foam if it’s conductive-looking black foam.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>2. Install the CPU</b><small>Lift the small metal arm next to the socket. Match the small triangle on one corner of the CPU with the triangle on the socket, lay the CPU in flat, then lower the arm. It should drop in without any pushing. (On older AMD chips with pins underneath, be extra careful not to bend them.)</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>3. Install the memory (RAM)</b><small>Open the clips at the ends of the memory slots. Line up the notch in the stick with the ridge in the slot, then press down firmly on both ends until the clips snap shut. With two sticks, use the slots your manual recommends. That’s often the second and fourth from the CPU.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>4. Install the M.2 SSD</b><small>Remove the metal heatsink cover and the tiny screw. Slide the SSD into the slot at a slight angle, press it flat, and fasten the screw. Put the heatsink cover back on.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>5. Mount the CPU cooler</b><small>Follow your cooler’s own manual, since each design is different. Peel off any plastic film from the bottom of the cooler. Add thermal paste only if the cooler doesn’t already have some (a pea-sized dot in the center). Plug its fan cable into the header labeled CPU_FAN.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>6. Prepare the case</b><small>Remove both side panels. Check that the small brass posts (standoffs) in the case match your motherboard size. Most come already installed. If the motherboard came with a separate metal back plate (I/O shield), snap it into the rear opening first.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>7. Place the motherboard in the case</b><small>Lower it onto the standoffs, line up the ports with the back of the case, and fasten it with the screws that came with the case. Snug is enough. Don’t overtighten.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>8. Install the power supply</b><small>Slide it into its spot (usually the bottom rear), fan facing the vent if there is one, and screw it in from the back of the case. Keep the cables unplugged from the PSU’s power outlet for now.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>9. Connect the power cables</b><small>Plug in the big 24-pin cable and the CPU power cable (see the table below). Press until each clicks. They only fit one way.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>10. Install the graphics card</b><small>Remove the metal slot covers on the back of the case, push the card straight into the top long slot until the latch clicks, screw its bracket to the case, then plug in its PCIe power cable if it has a power socket. (Skip this step if your CPU has built-in graphics and you’re not using a card.)</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>11. Connect the front-panel cables</b><small>The case has small cables for the power button, lights, USB ports and audio. Plug each into the matching pins on the motherboard. The motherboard manual has a diagram. This is the fiddliest step, so take your time.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>12. Tidy the cables and check everything</b><small>Tuck cables behind the motherboard tray where you can and tie them down so nothing touches a fan. Do one last look: RAM clicked in, all power cables seated, no loose screws rattling inside.</small></span></label></li>
+  </ol>
+  <p class="status" id="c2" data-total="12" data-done="All 12 steps done. Time to power it on!">0 of 12 steps done</p>
+</section>
+
+<section class="block">
+  <h2>Which cable goes where</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Cable</th><th>Where it plugs in</th></tr></thead>
+    <tbody>
+      <tr><td>24-pin power</td><td>The long connector on the right edge of the motherboard</td></tr>
+      <tr><td>CPU power (4+4 or 8-pin)</td><td>Top-left of the motherboard, near the CPU</td></tr>
+      <tr><td>PCIe power (6 or 8-pin)</td><td>The graphics card, if it has a power socket</td></tr>
+      <tr><td>CPU_FAN (fan cable)</td><td>Small 4-pin header next to the CPU</td></tr>
+      <tr><td>Front panel (power, reset, lights)</td><td>Pins along the bottom edge. Check your manual.</td></tr>
+      <tr><td>Front USB and audio</td><td>Headers near the bottom or right edge. Check your manual.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="pager"><a class="btn" href="#part1">Back</a><a class="btn main" href="#part3">Next: Boot up</a></div>
+</main>
+
+<!-- ============ PART 3 ============ -->
+<main class="panel" id="part3">
+<section class="block">
+  <h2>Before you press the button</h2>
+  <ul class="check" data-count="c3">
+    <li><label><input type="checkbox"><span><b>Monitor cable is plugged into the graphics card</b><small>Not the motherboard’s ports, if you installed a graphics card.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>Keyboard and mouse are plugged in</b></span></label></li>
+    <li><label><input type="checkbox"><span><b>Power cord is in, and the switch on the back of the power supply is set to I (on)</b></span></label></li>
+  </ul>
+  <p class="status" id="c3" data-total="3" data-done="Ready. Press the power button.">0 of 3 ready</p>
+</section>
+
+<section class="block">
+  <h2>First power-on</h2>
+  <p>Press the case’s power button. The fans should spin and, within a few seconds, you should see the motherboard’s logo or a setup screen. Since there’s no operating system yet, it may say that no boot device was found. That’s normal at this stage.</p>
+  <p>Repeatedly tap the key that opens the BIOS (the motherboard’s settings screen) right after powering on. It’s usually <b>Delete</b> or <b>F2</b>. The startup screen or your manual will say.</p>
+  <ul class="check" data-count="c4">
+    <li><label><input type="checkbox"><span><b>BIOS shows the right CPU and amount of memory</b></span></label></li>
+    <li><label><input type="checkbox"><span><b>Your SSD is listed under storage</b></span></label></li>
+    <li><label><input type="checkbox"><span><b>CPU temperature is sensible when idle</b><small>Roughly 30 to 50 °C is typical. If it climbs quickly toward 80 or more, switch off and check the cooler is mounted properly.</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>Memory profile is turned on</b><small>Look for a setting called XMP or EXPO. Without it, your RAM often runs slower than it’s rated.</small></span></label></li>
+  </ul>
+  <p class="status" id="c4" data-total="4" data-done="BIOS looks good. Save and exit (usually F10).">0 of 4 checked</p>
+</section>
+
+<section class="block">
+  <h2>Install an operating system</h2>
+  <ol>
+    <li>On another computer, create an installer on a USB drive (8 GB or larger). For Windows, use Microsoft’s free installation media tool. For Linux, download an ISO and write it with a tool like balenaEtcher.</li>
+    <li>Plug the USB drive into your new PC and turn it on.</li>
+    <li>Tap the boot menu key right after power-on (often F12, F11, F8 or Esc, so check your manual) and pick the USB drive.</li>
+    <li>Follow the installer’s prompts and choose your SSD as the place to install.</li>
+    <li>When it’s done, remove the USB drive. Then install your graphics driver (from NVIDIA, AMD or Intel) and the chipset driver from your motherboard maker’s website.</li>
+  </ol>
+  <p>Windows needs a license to be fully activated. Linux is free.</p>
+</section>
+
+<section class="block">
+  <h2>Something not working?</h2>
+  <p>It’s common for a first build to need a tweak. Pick what you see:</p>
+  <div class="trouble" id="trouble" role="group" aria-label="Troubleshooting options"></div>
+  <div class="answer" id="answer" aria-live="polite"><p>Choose a problem above to see what to try, in order.</p></div>
+
+  <div class="finish">
+    <h3>You built a computer.</h3>
+    <p>Once it boots into the operating system and you’ve installed drivers, you’re done. Keep your manuals and spare screws somewhere safe, and enjoy it.</p>
+  </div>
+</section>
+
+<div class="pager"><a class="btn" href="#part2">Back</a><a class="btn main" href="#part1">Back to the start</a></div>
+</main>
+</div>
+
+<script>
+(function(){
+  /* ---- tabs / routing ---- */
+  function route(){
+    var h=location.hash,n=h==="#part2"?2:h==="#part3"?3:1;
+    [1,2,3].forEach(function(i){
+      document.getElementById("part"+i).classList.toggle("on",i===n);
+      var t=document.getElementById("t"+i);
+      if(i===n)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");
+    });
+    window.scrollTo(0,0);
+  }
+  window.addEventListener("hashchange",route);
+  route();
+
+  /* ---- part 1 motherboard ---- */
+  var D={
+    cpu:["CPU socket","The processor does the thinking. It sits in a square socket near the middle of the board, under a cooler.","The CPU and motherboard must use the same socket type, such as AM5 or LGA1700."],
+    ram:["Memory slots","Memory sticks click into these slots. Two sticks in the correct pair of slots usually gives the best speed.","Check your motherboard manual for which two slots to use."],
+    m2:["M.2 slot","A small, fast SSD slides in here and is held by a single screw. No cables needed.","Some boards ship with a metal heatsink cover. Remove it first."],
+    gpu:["PCIe slot","The graphics card plugs in here. It’s the longest slot and usually the closest to the bottom.","Line the card up and push until the latch clicks."],
+    power:["24-pin power","This large connector brings power from the power supply to the whole board.","It only fits one way. Press firmly on both ends."]
+  };
+  var chips=document.getElementById("chips");
+  function show(k){
+    document.getElementById("i-title").textContent=D[k][0];
+    document.getElementById("i-body").textContent=D[k][1];
+    document.getElementById("i-watch").textContent=D[k][2];
+    document.querySelectorAll(".board .part").forEach(function(el){el.classList.toggle("sel",el.dataset.k===k)});
+    chips.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.k===k)});
+  }
+  Object.keys(D).forEach(function(k){
+    var b=document.createElement("button");b.type="button";b.dataset.k=k;b.textContent=D[k][0];
+    b.addEventListener("click",function(){show(k)});chips.appendChild(b);
+  });
+  document.querySelectorAll(".board .part").forEach(function(el){
+    el.addEventListener("click",function(){show(el.dataset.k)});
+    el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();show(el.dataset.k)}});
+  });
+  show("cpu");
+
+  /* ---- checklists ---- */
+  document.querySelectorAll("[data-count]").forEach(function(list){
+    var st=document.getElementById(list.dataset.count),total=+st.dataset.total;
+    var label=st.textContent.replace(/^0 /,"");
+    var boxes=list.querySelectorAll("input");
+    function upd(){
+      var n=0;boxes.forEach(function(b){if(b.checked)n++});
+      st.textContent=n===total?st.dataset.done:n+" "+label;
+      st.className="status"+(n===total?" done":"");
+    }
+    boxes.forEach(function(b){b.addEventListener("change",upd)});
+  });
+
+  /* ---- troubleshooter ---- */
+  var T={
+    "Nothing happens":["Nothing happens when I press power",[
+      "Check the switch on the back of the power supply is set to I (on), and the power cord is firmly in at both ends.",
+      "Try a different wall socket or cord.",
+      "Make sure the 24-pin and CPU power cables are pushed all the way in.",
+      "Check the front-panel power switch cable is on the correct pins (see your motherboard manual)."]],
+    "Fans spin, no picture":["Fans spin but there’s no picture",[
+      "If you have a graphics card, make sure the monitor cable is plugged into the card, not the motherboard.",
+      "Check the monitor is set to the right input.",
+      "Reseat the RAM by pressing firmly until both clips click. This is the most common fix.",
+      "Try with one memory stick in the slot your manual recommends.",
+      "Reseat the graphics card and check its power cable is plugged in.",
+      "Look for small debug lights or a code display on the motherboard. Your manual explains what they mean."]],
+    "Turns on then off":["It turns on, then shuts off or restarts repeatedly",[
+      "Check the CPU cooler is mounted firmly and its plastic film was removed.",
+      "Make sure the cooler’s fan cable is in the CPU_FAN header.",
+      "Check the CPU power cable at the top of the board is fully seated.",
+      "Try with one memory stick."]],
+    "No SSD in BIOS":["The BIOS doesn’t show my SSD",[
+      "Switch off, then reseat the SSD in its M.2 slot and make sure the screw holds it flat.",
+      "Check the slot isn’t one your manual says is disabled or shared.",
+      "Check the BIOS storage page again after saving and restarting."]],
+    "USB won’t boot":["The installer USB won’t start",[
+      "Tap the boot menu key right after power-on and pick the USB drive by name.",
+      "Try a different USB port on the back of the PC.",
+      "Re-create the installer on the USB drive. A failed download is common.",
+      "Check the boot order in the BIOS."]]
+  };
+  var tr=document.getElementById("trouble"),ans=document.getElementById("answer");
+  Object.keys(T).forEach(function(k){
+    var b=document.createElement("button");b.type="button";b.textContent=k;b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",function(){
+      tr.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false")});
+      b.setAttribute("aria-pressed","true");
+      ans.innerHTML="";
+      var h=document.createElement("h3");h.textContent=T[k][0];ans.appendChild(h);
+      var ol=document.createElement("ol");
+      T[k][1].forEach(function(s){var li=document.createElement("li");li.textContent=s;ol.appendChild(li)});
+      ans.appendChild(ol);
+    });
+    tr.appendChild(b);
+  });
+})();
+</script>
+</body>
+</html>
