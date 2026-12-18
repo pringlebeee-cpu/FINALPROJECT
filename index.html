@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build a PC, part 1: Know your parts</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#E8EDEA; --panel:#F6F8F7; --ink:#14272A; --mute:#4A5F5C; --line:#B7C4C0;
+  --board:#0F3B33; --trace:#5FA392; --amber:#E8A800; --amber-ink:#3A2A00;
+  box-sizing:border-box; color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0E1A19; --panel:#15262A; --ink:#E3EDEA; --mute:#9DB3AE; --line:#2B4442; --board:#0A2A25; --trace:#6FB8A5; --amber:#F2B705; --amber-ink:#2A1E00; color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0E1A19; --panel:#15262A; --ink:#E3EDEA; --mute:#9DB3AE; --line:#2B4442; --board:#0A2A25; --trace:#6FB8A5; --amber:#F2B705; --amber-ink:#2A1E00; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:"Rockwell","Roboto Slab","Georgia",serif;line-height:1.15;margin:0}
+h1{font-size:clamp(2.2rem,6vw,3.8rem);letter-spacing:-.02em;max-width:14ch}
+h2{font-size:clamp(1.5rem,3.5vw,2rem);margin-bottom:.4em}
+p{max-width:62ch;margin:.6em 0}
+header{padding:48px 0 24px}
+.lede{font-size:1.15rem;color:var(--mute)}
+.progress{display:flex;gap:6px;margin-top:22px;max-width:420px}
+.progress span{flex:1;padding:6px 8px;border:2px solid var(--line);border-radius:4px;font-size:.85rem;color:var(--mute)}
+.progress .on{background:var(--amber);border-color:var(--amber);color:var(--amber-ink);font-weight:600}
+section{padding:32px 0}
+.board-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.board-grid{grid-template-columns:1fr}}
+.board{background:var(--board);border-radius:10px;padding:10px}
+.board svg{display:block;width:100%;height:auto}
+.board .part{fill:#1B5A4D;stroke:var(--trace);stroke-width:2;cursor:pointer;transition:fill .15s}
+.board .part:hover,.board .part:focus-visible,.board .part.sel{fill:var(--amber);stroke:var(--amber);outline:none}
+.board .trace{stroke:var(--trace);stroke-width:2;fill:none;opacity:.55}
+.board text{fill:#CFE6DF;font:600 11px "Segoe UI",sans-serif;pointer-events:none}
+.board .part.sel~text.lbl{fill:#fff}
+.info{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:18px 20px;min-height:230px}
+.info h3{font-size:1.3rem;margin-bottom:.3em}
+.info .watch{margin-top:12px;padding-left:12px;border-left:4px solid var(--amber);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button{font:inherit;font-size:.9rem;padding:6px 12px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+@media(max-width:640px){.parts{grid-template-columns:1fr}}
+.parts article{padding:16px 18px;border-bottom:2px solid var(--line)}
+.parts article:nth-child(odd){border-right:2px solid var(--line)}
+@media(max-width:640px){.parts article:nth-child(odd){border-right:0}}
+.parts h3{font-size:1.15rem}
+.parts p{margin:.3em 0;font-size:.97rem}
+.parts .chk{color:var(--mute)}
+.parts .chk b{color:var(--ink)}
+.pic{height:90px;background:var(--board);border-radius:6px;margin-bottom:12px;padding:8px;display:grid;place-items:center}
+.pic svg{height:100%;width:auto;max-width:100%}
+.ic{fill:none;stroke:#8FD0BD;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ic .a{fill:#F2B705;stroke:#F2B705}
+.check{list-style:none;padding:0;margin:14px 0;max-width:640px}
+.check li{margin:8px 0}
+.check label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:var(--panel);border:2px solid var(--line);border-radius:8px;cursor:pointer}
+.check input{margin-top:5px;width:18px;height:18px;accent-color:var(--board);flex:none}
+.check input:checked+span{color:var(--mute);text-decoration:line-through}
+.status{font-weight:600;margin-top:10px}
+.status.done{color:var(--board)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .status.done{color:var(--amber)}}
+footer{padding:28px 0 56px;border-top:2px solid var(--line);margin-top:24px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.next{display:inline-block;padding:12px 18px;background:var(--board);color:#fff;border-radius:6px;font-weight:600;text-decoration:none;opacity:.55}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Build a PC in one afternoon</h1>
+  <p class="lede">You don’t need to be technical. You need the right parts, a screwdriver, and about three hours. This first part covers what each part does and how to check they fit together.</p>
+  <div class="progress" aria-label="Guide progress"><span class="on">1 Know your parts</span><span>2 Assemble</span><span>3 Boot up</span></div>
+</header>
+
+<section aria-labelledby="map">
+  <h2 id="map">Meet the motherboard</h2>
+  <p>Everything plugs into the motherboard. Select a part on the board, or use the buttons, to see what it does.</p>
+  <div class="board-grid">
+    <div class="board">
+      <svg viewBox="0 0 400 330" role="group" aria-label="Simplified motherboard diagram">
+        <rect x="4" y="4" width="392" height="322" rx="8" fill="none" stroke="#2F7A69" stroke-width="2"/>
+        <path class="trace" d="M120 110 H60 V250 H20 M180 90 V30 H300 M240 150 H330 V220"/>
+        <rect class="part" id="p-cpu" data-k="cpu" tabindex="0" role="button" aria-label="CPU socket" x="70" y="60" width="90" height="90" rx="6"/>
+        <text class="lbl" x="115" y="110" text-anchor="middle">CPU</text>
+        <g id="g-ram">
+        <rect class="part" data-k="ram" tabindex="0" role="button" aria-label="Memory slot 1" x="250" y="30" width="14" height="130" rx="3"/>
+        <rect class="part" data-k="ram" tabindex="0" role="button" aria-label="Memory slot 2" x="274" y="30" width="14" height="130" rx="3"/>
+        <rect class="part" data-k="ram" tabindex="0" role="button" aria-label="Memory slot 3" x="298" y="30" width="14" height="130" rx="3"/>
+        <rect class="part" data-k="ram" tabindex="0" role="button" aria-label="Memory slot 4" x="322" y="30" width="14" height="130" rx="3"/>
+        </g>
+        <text class="lbl" x="293" y="178" text-anchor="middle">RAM</text>
+        <rect class="part" data-k="m2" tabindex="0" role="button" aria-label="M.2 storage slot" x="70" y="180" width="110" height="18" rx="3"/>
+        <text class="lbl" x="125" y="214" text-anchor="middle">M.2 SSD</text>
+        <rect class="part" data-k="gpu" tabindex="0" role="button" aria-label="Graphics card slot" x="40" y="250" width="240" height="22" rx="3"/>
+        <text class="lbl" x="160" y="290" text-anchor="middle">PCIe slot (graphics card)</text>
+        <rect class="part" data-k="power" tabindex="0" role="button" aria-label="24-pin power connector" x="356" y="180" width="26" height="100" rx="3"/>
+        <text class="lbl" x="340" y="300" text-anchor="middle">Power</text>
+      </svg>
+    </div>
+    <div class="info" aria-live="polite">
+      <h3 id="i-title">CPU socket</h3>
+      <p id="i-body">The processor does the thinking. It sits in a square socket near the middle of the board.</p>
+      <p class="watch" id="i-watch">The CPU and motherboard must use the same socket type, such as AM5 or LGA1700.</p>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="parts">
+  <h2 id="parts">The eight parts you’ll buy</h2>
+  <div class="parts">
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="22" y="8" width="36" height="40" rx="4"/><rect class="a" x="31" y="17" width="18" height="22" rx="2"/><path d="M28 8V3M36 8V3M44 8V3M52 8V3M28 48v5M36 48v5M44 48v5M52 48v5M22 18h-5M22 28h-5M22 38h-5M58 18h5M58 28h5M58 38h5"/></g></svg></div>
+      <h3>CPU</h3><p>The processor. It runs programs and sets the tone for overall speed.</p><p class="chk"><b>Check:</b> its socket matches your motherboard.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="14" y="4" width="52" height="48" rx="3"/><rect class="a" x="22" y="12" width="14" height="14"/><path d="M46 10v22M51 10v22M56 10v22M20 38h30M20 45h40"/></g></svg></div>
+      <h3>Motherboard</h3><p>The circuit board that connects every other part.</p><p class="chk"><b>Check:</b> its size (ATX, micro-ATX, mini-ITX) fits your case.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="6" y="16" width="68" height="22" rx="2"/><rect class="a" x="12" y="22" width="9" height="10"/><rect class="a" x="25" y="22" width="9" height="10"/><rect class="a" x="46" y="22" width="9" height="10"/><rect class="a" x="59" y="22" width="9" height="10"/><path d="M10 42h60" stroke-dasharray="3 2"/></g></svg></div>
+      <h3>Memory (RAM)</h3><p>Short-term workspace. More lets you keep more things open at once.</p><p class="chk"><b>Check:</b> the type (DDR4 or DDR5) matches the motherboard. They aren’t interchangeable.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="6" y="19" width="68" height="18" rx="2"/><rect class="a" x="14" y="23" width="12" height="10"/><rect class="a" x="30" y="23" width="12" height="10"/><rect class="a" x="46" y="23" width="12" height="10"/><circle cx="68" cy="28" r="2"/><path d="M6 41h12"/></g></svg></div>
+      <h3>Storage</h3><p>Where your files and programs live. An M.2 SSD is the small, fast stick type.</p><p class="chk"><b>Check:</b> the motherboard has a free M.2 slot.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="6" y="14" width="64" height="26" rx="3"/><circle cx="26" cy="27" r="9"/><circle cx="50" cy="27" r="9"/><circle class="a" cx="26" cy="27" r="3"/><circle class="a" cx="50" cy="27" r="3"/><path d="M6 14V7h6v7M14 40v6h28v-6"/></g></svg></div>
+      <h3>Graphics card</h3><p>Draws games, video and 3D. Some CPUs include basic graphics, so you may not need one.</p><p class="chk"><b>Check:</b> the card’s length fits inside the case.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="12" y="10" width="50" height="36" rx="3"/><circle cx="32" cy="28" r="12"/><circle class="a" cx="32" cy="28" r="3"/><path d="M32 16v8M32 32v8M20 28h8M36 28h8M62 24h6c5 0 5 12 0 12h-6"/></g></svg></div>
+      <h3>Power supply</h3><p>Turns wall power into what the parts need.</p><p class="chk"><b>Check:</b> its wattage covers the graphics card’s recommendation, and it has the right cables.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="22" y="4" width="36" height="48" rx="3"/><rect x="27" y="10" width="26" height="26" rx="2"/><circle cx="40" cy="23" r="7"/><circle class="a" cx="40" cy="23" r="2"/><path d="M27 41h26"/><circle class="a" cx="40" cy="46" r="2.5"/></g></svg></div>
+      <h3>Case</h3><p>The box that holds everything and moves air through it.</p><p class="chk"><b>Check:</b> it supports your motherboard size and has room for your cooler.</p>
+    </article>
+    <article>
+      <div class="pic"><svg viewBox="0 0 80 56" aria-hidden="true"><g class="ic"><rect x="14" y="6" width="52" height="44" rx="3"/><circle cx="40" cy="28" r="15"/><circle class="a" cx="40" cy="28" r="4"/><path d="M40 13v11M40 32v11M25 28h11M44 28h11"/></g></svg></div>
+      <h3>CPU cooler</h3><p>Keeps the processor from overheating. Some CPUs include one.</p><p class="chk"><b>Check:</b> it supports your CPU’s socket and isn’t taller than the case allows.</p>
+    </article>
+  </div>
+</section>
+
+<section aria-labelledby="pre">
+  <h2 id="pre">Before you buy: five fit checks</h2>
+  <p>Most beginner mistakes are parts that don’t fit each other. Tick each one off as you confirm it on your parts list.</p>
+  <ul class="check" id="checks">
+    <li><label><input type="checkbox"><span>CPU socket matches the motherboard</span></label></li>
+    <li><label><input type="checkbox"><span>RAM type (DDR4 or DDR5) matches the motherboard</span></label></li>
+    <li><label><input type="checkbox"><span>Motherboard size fits the case</span></label></li>
+    <li><label><input type="checkbox"><span>Graphics card and cooler fit inside the case</span></label></li>
+    <li><label><input type="checkbox"><span>Power supply has enough wattage and the right connectors</span></label></li>
+  </ul>
+  <p class="status" id="status">0 of 5 confirmed</p>
+</section>
+
+<footer>
+  <span>Part 1 of 3</span>
+  <a class="next" aria-disabled="true" href="#parts" onclick="return false">Part 2: Assemble (coming next)</a>
+</footer>
+</div>
+
+<script>
+(function(){
+  var D={
+    cpu:["CPU socket","The processor does the thinking. It sits in a square socket near the middle of the board, under a cooler.","The CPU and motherboard must use the same socket type, such as AM5 or LGA1700."],
+    ram:["Memory slots","Memory sticks click into these slots. Two sticks in the correct pair of slots usually gives the best speed.","Check your motherboard manual for which two slots to use."],
+    m2:["M.2 slot","A small, fast SSD slides in here and is held by a single screw. No cables needed.","Some boards ship with a metal heatsink cover. Remove it first."],
+    gpu:["PCIe slot","The graphics card plugs in here. It’s the longest slot and usually the closest to the bottom.","Line the card up and push until the latch clicks."],
+    power:["24-pin power","This large connector brings power from the power supply to the whole board.","It only fits one way. Press firmly on both ends."]
+  };
+  var order=["cpu","ram","m2","gpu","power"];
+  var chips=document.getElementById("chips");
+  function show(k){
+    document.getElementById("i-title").textContent=D[k][0];
+    document.getElementById("i-body").textContent=D[k][1];
+    document.getElementById("i-watch").textContent=D[k][2];
+    document.querySelectorAll(".board .part").forEach(function(el){el.classList.toggle("sel",el.dataset.k===k)});
+    chips.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.k===k)});
+  }
+  order.forEach(function(k){
+    var b=document.createElement("button");b.type="button";b.dataset.k=k;b.textContent=D[k][0];
+    b.addEventListener("click",function(){show(k)});chips.appendChild(b);
+  });
+  document.querySelectorAll(".board .part").forEach(function(el){
+    el.addEventListener("click",function(){show(el.dataset.k)});
+    el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();show(el.dataset.k)}});
+  });
+  show("cpu");
+  var boxes=document.querySelectorAll("#checks input"),st=document.getElementById("status");
+  function upd(){
+    var n=0;boxes.forEach(function(b){if(b.checked)n++});
+    st.textContent=n===5?"All 5 confirmed. You’re ready to buy.":n+" of 5 confirmed";
+    st.className="status"+(n===5?" done":"");
+  }
+  boxes.forEach(function(b){b.addEventListener("change",upd)});
+})();
+</script>
+</body>
+</html>
